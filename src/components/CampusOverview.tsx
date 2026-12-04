@@ -151,7 +151,10 @@ const CampusOverview: React.FC<CampusOverviewProps> = ({ campuses, evaluations, 
 
 
   const rankingData = [
-    { name: 'Level 4', value: activeCampuses.filter(c => getCampusLevel(c.averageScore) === 'Level 4').length, color: '#059669' },
+    { name: 'Level 7', value: activeCampuses.filter(c => getCampusLevel(c.averageScore) === 'Level 7').length, color: '#0D9488' },
+    { name: 'Level 6', value: activeCampuses.filter(c => getCampusLevel(c.averageScore) === 'Level 6').length, color: '#059669' },
+    { name: 'Level 5', value: activeCampuses.filter(c => getCampusLevel(c.averageScore) === 'Level 5').length, color: '#65A30D' },
+    { name: 'Level 4', value: activeCampuses.filter(c => getCampusLevel(c.averageScore) === 'Level 4').length, color: '#16A34A' },
     { name: 'Level 3', value: activeCampuses.filter(c => getCampusLevel(c.averageScore) === 'Level 3').length, color: '#3B82F6' },
     { name: 'Level 2', value: activeCampuses.filter(c => getCampusLevel(c.averageScore) === 'Level 2').length, color: '#F59E0B' },
     { name: 'Level 1', value: activeCampuses.filter(c => getCampusLevel(c.averageScore) === 'Level 1').length, color: '#F97316' },
@@ -242,7 +245,7 @@ const CampusOverview: React.FC<CampusOverviewProps> = ({ campuses, evaluations, 
               <p className="text-sm font-medium text-gray-600">Top Level Campuses</p>
               <p className="text-3xl font-bold text-gray-900">{activeCampuses.filter(c => {
                 const level = getCampusLevel(c.averageScore);
-                return ['Level 3', 'Level 4'].includes(level);
+                return ['Level 3', 'Level 4', 'Level 5', 'Level 6', 'Level 7'].includes(level);
               }).length}</p>
             </div>
             <div className="p-3 bg-purple-100 rounded-lg">

@@ -59,13 +59,22 @@ const CampusDetail: React.FC<CampusDetailProps> = ({ campus, evaluations, onBack
   // Check if this is a new campus with no evaluations
   const hasNoEvaluations = campusEvaluations.length === 0;
   
-  // Convert score to level-based ranking
+  // Convert score to level-based ranking (0–7 scale matching CampusOverview and Score → Level Reference)
   const getScoreLevel = (score: number): { level: string; color: string; bgColor: string } => {
-    if (score >= 6.0) return { level: 'Level 4', color: 'text-green-700', bgColor: 'bg-green-600' };
-    if (score >= 4.0) return { level: 'Level 3', color: 'text-blue-700', bgColor: 'bg-blue-600' };
-    if (score >= 2.0) return { level: 'Level 2', color: 'text-yellow-700', bgColor: 'bg-yellow-600' };
-    if (score >= 1.0) return { level: 'Level 1', color: 'text-orange-700', bgColor: 'bg-orange-600' };
-    return { level: 'Level 0', color: 'text-red-700', bgColor: 'bg-red-600' };
+    const safeScore = Number.isFinite(score) ? score : 0;
+    const levelNum = Math.min(7, Math.max(0, Math.floor(safeScore)));
+    const levelStyles: Record<number, { color: string; bgColor: string }> = {
+      7: { color: 'text-teal-700', bgColor: 'bg-teal-600' },
+      6: { color: 'text-emerald-700', bgColor: 'bg-emerald-600' },
+      5: { color: 'text-lime-700', bgColor: 'bg-lime-600' },
+      4: { color: 'text-green-700', bgColor: 'bg-green-600' },
+      3: { color: 'text-blue-700', bgColor: 'bg-blue-600' },
+      2: { color: 'text-yellow-700', bgColor: 'bg-yellow-600' },
+      1: { color: 'text-orange-700', bgColor: 'bg-orange-600' },
+      0: { color: 'text-red-700', bgColor: 'bg-red-600' },
+    };
+    const style = levelStyles[levelNum] || levelStyles[0];
+    return { level: `Level ${levelNum}`, ...style };
   };
   
   const campusLevel = getScoreLevel(campus.averageScore);
