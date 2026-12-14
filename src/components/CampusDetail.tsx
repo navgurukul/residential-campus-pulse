@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { ArrowLeft, MessageSquare, Calendar, User, Download, FileText, TrendingUp, Award, AlertCircle, Users, UserCheck } from 'lucide-react';
 import { Campus, Evaluation } from '../types';
@@ -43,6 +43,8 @@ interface CampusDetailProps {
 }
 
 const CampusDetail: React.FC<CampusDetailProps> = ({ campus, evaluations, onBack }) => {
+  const [radarMode, setRadarMode] = useState<'latest' | 'all'>('latest');
+
   // Safety checks to prevent crashes
   if (!campus) {
     return <div className="flex items-center justify-center h-64">Campus not found</div>;
@@ -79,13 +81,19 @@ const CampusDetail: React.FC<CampusDetailProps> = ({ campus, evaluations, onBack
   
   const campusLevel = getScoreLevel(campus.averageScore);
   
-  // Calculate total points across all competencies (sum, not average)
-  const totalPoints = campusEvaluations.length > 0
-    ? campusEvaluations.reduce((sum, evaluation) => {
+  const mostRecentDate = campusEvaluations.length > 0 ? campusEvaluations[0].dateEvaluated : null;
+  const latestEvaluations = mostRecentDate
+    ? campusEvaluations.filter(evaluation => evaluation.dateEvaluated === mostRecentDate)
+    : [];
+
+  // Calculate total points across all competencies for the latest evaluation date (matches Latest Score)
+  const totalPoints = latestEvaluations.length > 0
+    ? latestEvaluations.reduce((sum, evaluation) => {
         return sum + evaluation.competencies.reduce((compSum, comp) => compSum + comp.score, 0);
-      }, 0) / campusEvaluations.length
+      }, 0) / latestEvaluations.length
     : 0;
   const maxTotalPoints = competencyCategories.length * 7; // 11 competencies × 7 max each = 77
+  const formattedTotalPoints = Number.isInteger(totalPoints) ? totalPoints.toString() : totalPoints.toFixed(1);
   
   // Helper function to shorten category names for radar chart
   const shortenCategoryName = (category: string): string => {
@@ -105,11 +113,12 @@ const CampusDetail: React.FC<CampusDetailProps> = ({ campus, evaluations, onBack
     return shortNames[category] || category;
   };
 
-  // Prepare radar chart data - calculate average scores across all evaluations
-  const radarData = campusEvaluations.length > 0 
+  // Prepare radar chart data - latest evaluation date by default, or all-time average
+  const radarSourceEvaluations = radarMode === 'latest' ? latestEvaluations : campusEvaluations;
+  const radarData = radarSourceEvaluations.length > 0 
     ? competencyCategories.map(category => {
-        // Get all scores for this competency across all evaluations
-        const competencyScores = campusEvaluations
+        // Get all scores for this competency across the selected evaluations
+        const competencyScores = radarSourceEvaluations
           .flatMap(evaluation => evaluation.competencies)
           .filter(comp => comp.category === category)
           .map(comp => comp.score);
@@ -222,7 +231,7 @@ const CampusDetail: React.FC<CampusDetailProps> = ({ campus, evaluations, onBack
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total Points</p>
-              <p className="text-2xl font-bold text-blue-600">{totalPoints.toFixed(1)}</p>
+              <p className="text-2xl font-bold text-blue-600">{formattedTotalPoints}</p>
               <p className="text-xs text-gray-400 mt-1">out of {maxTotalPoints}</p>
             </div>
             <Award className="w-8 h-8 text-blue-600" />
@@ -286,14 +295,40 @@ const CampusDetail: React.FC<CampusDetailProps> = ({ campus, evaluations, onBack
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-4 gap-2">
             <h3 className="text-lg font-semibold text-gray-900">Competency Analysis</h3>
-            {hasPOCConfig(campus.name) && (
-              <div className="flex items-center space-x-1 text-xs text-blue-600">
-                <UserCheck className="w-4 h-4" />
-                <span>POCs below</span>
+            <div className="flex items-center space-x-3">
+              <div className="inline-flex rounded-lg bg-gray-100 p-0.5 text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => setRadarMode('latest')}
+                  className={`px-2.5 py-1 rounded-md transition-colors ${
+                    radarMode === 'latest'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  Latest
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRadarMode('all')}
+                  className={`px-2.5 py-1 rounded-md transition-colors ${
+                    radarMode === 'all'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  All-Time
+                </button>
               </div>
-            )}
+              {hasPOCConfig(campus.name) && (
+                <div className="flex items-center space-x-1 text-xs text-blue-600">
+                  <UserCheck className="w-4 h-4" />
+                  <span>POCs below</span>
+                </div>
+              )}
+            </div>
           </div>
           {radarData.length > 0 ? (
             <ResponsiveContainer width="100%" height={400}>
